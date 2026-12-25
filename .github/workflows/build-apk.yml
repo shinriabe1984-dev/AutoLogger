@@ -12,13 +12,20 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Accept SDK Licenses
+      - name: Setup SDK and Build APK
         run: |
-          SDK_DIR="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          yes | sdkmanager --sdk_root="$SDK_DIR" --licenses || true
-          sdkmanager --sdk_root="$SDK_DIR" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
-      - name: Build APK
-        run: |
+          set -e
+          SDK_ROOT="$HOME/android-sdk"
+          mkdir -p "$SDK_ROOT/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
+          unzip -qo /tmp/cmdtools.zip -d "$SDK_ROOT/cmdline-tools"
+          mv "$SDK_ROOT/cmdline-tools/cmdline-tools" "$SDK_ROOT/cmdline-tools/latest"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          echo "sdk.dir=$SDK_ROOT" > local.properties
           if [ ! -f ./gradlew ]; then
             gradle wrapper --gradle-version 8.7 --distribution-type bin --no-daemon
           fi
